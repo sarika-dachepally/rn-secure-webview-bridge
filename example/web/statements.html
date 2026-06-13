@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Statements — Demo Bank</title>
+  <style>
+    :root {
+      --bg: #FFFFFF;
+      --ink: #111827;
+      --ink-2: #4B5563;
+      --rule: #E5E7EB;
+      --accent: #1F3A5F;
+      --ok: #047857;
+      --err: #B91C1C;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      padding: 16px;
+    }
+    h1 { font-size: 18px; margin: 0 0 4px; }
+    .meta { color: var(--ink-2); font-size: 13px; margin-bottom: 16px; }
+    .card { border: 1px solid var(--rule); border-radius: 8px; padding: 14px; margin-bottom: 12px; }
+    .card-title { font-size: 14px; font-weight: 600; color: var(--ink); margin: 0 0 8px; }
+    .row { display: flex; justify-content: space-between; font-size: 13px; padding: 4px 0; }
+    .row .k { color: var(--ink-2); }
+    button {
+      border: 0; padding: 10px 14px; border-radius: 8px;
+      background: var(--accent); color: #fff;
+      font-size: 14px; font-weight: 500;
+      width: 100%;
+      margin-top: 8px;
+    }
+    button:disabled { opacity: 0.5; }
+    .log {
+      font-family: SFMono-Regular, Menlo, monospace;
+      font-size: 11px; color: var(--ink-2);
+      background: #F9FAFB; padding: 10px; border-radius: 6px;
+      max-height: 220px; overflow: auto;
+      border: 1px solid var(--rule);
+    }
+    .log-ok { color: var(--ok); }
+    .log-err { color: var(--err); }
+  </style>
+</head>
+<body>
+  <h1>Account · Savings</h1>
+  <div class="meta">Acc XXXX-4321 · Statements Q4 2025</div>
+
+  <div class="card">
+    <p class="card-title">Quick actions</p>
+    <button id="btn-ping">Ping bridge</button>
+    <button id="btn-statement">Fetch statement</button>
+    <button id="btn-otp">Request OTP</button>
+    <button id="btn-transfer">Authorise transfer (₹500)</button>
+  </div>
+
+  <div class="card">
+    <p class="card-title">Bridge log</p>
+    <div class="log" id="log"></div>
+  </div>
+
+  <script type="module">
+    // In production this would be bundled from the library.
+    // For the demo we inline a compact client.
+    import { BridgeClient } from './bridge-client.js';
+
+    const client = new BridgeClient({
+      origin: window.location.origin,
+      sharedSecret: 'demo-secret-replace-in-production',
+    });
+
+    // Expose the reply handler for the native side to call.
+    window.__bridge = {
+      handleReply: (raw) => client.handleReply(raw),
+    };
+
+    const logEl = document.getElementById('log');
+    const log = (msg, cls) => {
+      const line = document.createElement('div');
+      if (cls) line.className = cls;
+      line.textContent = msg;
+      logEl.appendChild(line);
+      logEl.scrollTop = logEl.scrollHeight;
+    };
+
+    async function call(label, fn) {
+      log(`→ ${label}`);
+      try {
+        const result = await fn();
+        log(`  ${JSON.stringify(result)}`, 'log-ok');
+      } catch (err) {
+        log(`  ✗ ${err.reason || 'ERR'}: ${err.message}`, 'log-err');
+      }
+    }
+
+    document.getElementById('btn-ping').onclick = () =>
+      call('bridge.ping', () => client.call('bridge.ping', {}));
+
+    document.getElementById('btn-statement').onclick = () =>
+      call('statements.fetch', () =>
+        client.call('statements.fetch', {
+          accountId: 'acc-4321',
+          fromDate: '2025-10-01',
+          toDate: '2025-12-31',
+        }),
+      );
+
+    document.getElementById('btn-otp').onclick = () =>
+      call('auth.requestOtp', () =>
+        client.call('auth.requestOtp', { channel: 'sms', purpose: 'transfer' }),
+      );
+
+    document.getElementById('btn-transfer').onclick = () =>
+      call('transfer.authorise', () =>
+        client.call('transfer.authorise', {
+          fromAccount: 'acc-4321',
+          toAccount: 'acc-9999',
+          amount: 500,
+          otp: '123456',
+          idempotencyKey: 'ik-' + Date.now(),
+        }),
+      );
+  </script>
+</body>
+</html>

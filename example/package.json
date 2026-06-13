@@ -1,0 +1,21 @@
+{
+  "name": "rn-secure-webview-bridge-example",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Demo app for rn-secure-webview-bridge — a mock bank that uses the bridge to talk to a hosted WebView page.",
+  "scripts": {
+    "start": "react-native start",
+    "ios": "react-native run-ios",
+    "android": "react-native run-android"
+  },
+  "dependencies": {
+    "react": "18.2.0",
+    "react-native": "0.74.0",
+    "react-native-webview": "^13.6.0",
+    "rn-secure-webview-bridge": "file:.."
+  },
+  "devDependencies": {
+    "@types/react": "^18.2.0",
+    "typescript": "^5.3.0"
+  }
+}
